@@ -304,6 +304,28 @@
     .card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
     .card-content h3 { margin: 0; font-size: 17px; line-height: 1.5; }
     .price { flex: 0 0 auto; color: var(--orange-dark); font-weight: 900; font-size: 16px; direction: rtl; }
+    .item-details {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .variant-picker {
+      width: 100%;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 12px;
+      outline: none;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .variant-picker:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(245, 154, 18, 0.12);
+    }
     .add-btn {
       width: 100%;
       margin-top: 14px;
@@ -660,7 +682,7 @@
     </svg>
     <span class="float-label">السلة</span><span class="cart-float-count" id="cart-count">0</span>
   </button>
-  <a class="whatsapp-float" href="https://wa.me/201120525926?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%A3%D9%88%D8%B1%D8%AF%D8%B1" target="_blank" rel="noopener">
+  <a class="whatsapp-float" id="whatsapp-link" href="https://wa.me/201120525926?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%A7%D9%86%D8%AA%D8%A7%D8%AC%D8%A7%D8%AA" target="_blank" rel="noopener">
     <svg class="floating-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l.9-4.7a8.5 8.5 0 1 1 16.6-3.6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M8.3 7.8c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.8c-.2.2-.2.4 0 .7.5.9 1.3 1.7 2.2 2.2.3.2.5.2.7 0l.8-1c.2-.2.4-.2.7-.1l1.8.9c.3.1.4.3.4.5 0 .4-.2 1.2-.7 1.6-.5.5-1.2.7-2 .6-1.1-.2-2.5-.8-4.1-2.2-1.4-1.2-2.3-2.7-2.6-3.8-.3-.9 0-1.8.8-2.5Z" fill="currentColor"/>
@@ -715,6 +737,11 @@
     const FETCH_TIMEOUT_MS = 8000;
     const fallbackImage = "/icon-512.png";
     const MENU_CACHE_KEY = "chef-nour-menu-cache-v1";
+    const WHATSAPP_BUSINESS_NUMBER = "201120525926";
+    const whatsappLink = document.getElementById("whatsapp-link");
+    if (whatsappLink) {
+      whatsappLink.href = `https://wa.me/${WHATSAPP_BUSINESS_NUMBER}?text=${encodeURIComponent("مرحبًا، أريد الاستفسار عن المنتجات")}`;
+    }
 
     let menuData = {};
     let activeCategory = "الكل";
@@ -845,9 +872,9 @@
     }
 
     function normalizeSheetRow(values) {
-      let category, name, price, image, status;
+      let category, name, price, image, status, details, variants;
       if (Array.isArray(values)) {
-        [category, name, price, image, status] = values;
+        [category, name, price, image, status, details, variants] = values;
       } else if (values && typeof values === "object") {
         const keys = Object.keys(values);
         const findKey = (...terms) => keys.find(key =>
@@ -858,19 +885,56 @@
         const priceKey = findKey("السعر", "price");
         const imageKey = findKey("الصورة", "صورة", "رابط", "image", "link");
         const statusKey = findKey("الحالة", "حالة", "status", "متاح");
+        const detailsKey = findKey("التفاصيل", "الوصف", "مكونات", "details", "description");
+        const variantsKey = findKey("الكميات", "الاحجام", "الأحجام", "الاختيارات", "الوزن", "variants", "sizes", "options");
         category = values[categoryKey] ?? values[keys[0]];
         name = values[nameKey] ?? values[keys[1]];
         price = values[priceKey] ?? values[keys[2]];
         image = values[imageKey] ?? values[keys[3]];
         status = values[statusKey] ?? values[keys[4]];
+        details = values[detailsKey];
+        variants = values[variantsKey];
       }
       return {
         category: String(category || "").trim(),
         name: String(name || "").trim(),
         price: formatPriceLabel(price),
         image: normalizeImageUrl(String(image || "").trim()),
-        status: String(status || "متاح").trim()
+        status: String(status || "متاح").trim(),
+        details: String(details || "").trim(),
+        variants: parseVariantOptions(variants)
       };
+    }
+
+    function parseVariantOptions(rawVariants) {
+      if (Array.isArray(rawVariants)) {
+        return rawVariants.map((variant, index) => ({
+          label: String(variant.label || variant.name || variant.size || variant.quantity || `اختيار ${index + 1}`).trim(),
+          price: formatPriceLabel(variant.price)
+        })).filter(variant => variant.label && variant.price);
+      }
+      const text = String(rawVariants || "").trim();
+      if (!text) return [];
+      try {
+        if (text.startsWith("[") || text.startsWith("{")) {
+          const parsed = JSON.parse(text);
+          return parseVariantOptions(Array.isArray(parsed) ? parsed : [parsed]);
+        }
+      } catch (error) {}
+      return text.split(/[|,\n؛]+/).map((part, index) => {
+        const clean = part.trim();
+        if (!clean) return null;
+        const priceMatches = [...clean.matchAll(/(\d[\d,.]*)\s*(?:ج\.?\s*م|جنيه|EGP|LE)?/gi)];
+        if (!priceMatches.length) return null;
+        const priceMatch = priceMatches[priceMatches.length - 1];
+        const price = priceMatch[1].replace(/,/g, "");
+        const label = clean
+          .replace(priceMatch[0], "")
+          .replace(/[=:–—\-]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        return { label: label || `اختيار ${index + 1}`, price: formatPriceLabel(price) };
+      }).filter(Boolean);
     }
 
     function normalizeImageUrl(url) {
@@ -992,7 +1056,11 @@
 
       categoryNames.forEach(category => {
         const items = (menuData[category] || []).filter(item =>
-          !menuSearchTerm || normalizeSearchText(item.name).includes(menuSearchTerm)
+          !menuSearchTerm || [
+            item.name,
+            item.details,
+            ...(item.variants || []).map(variant => variant.label)
+          ].some(text => normalizeSearchText(text).includes(menuSearchTerm))
         );
         if (!items) return;
         if (!items.length) return;
@@ -1009,7 +1077,20 @@
           const safeName = escapeHtml(item.name);
           const safePrice = escapeHtml(item.price);
           const safeImg = escapeHtml(item.image);
-          menuRegistry[itemId] = { id: itemId, name: item.name, price: item.price, image: item.image, status: status };
+          const safeDetails = escapeHtml(item.details);
+          const variants = Array.isArray(item.variants) ? item.variants : [];
+          const initialVariant = variants[0] || null;
+          const displayedPrice = initialVariant ? initialVariant.price : item.price;
+          menuRegistry[itemId] = {
+            id: itemId,
+            name: item.name,
+            price: item.price,
+            image: item.image,
+            status: status,
+            details: item.details || "",
+            variants: variants,
+            selectedVariantIndex: 0
+          };
 
           const card = document.createElement("article");
           card.className = "menu-card";
@@ -1020,19 +1101,25 @@
             <div class="card-content">
               <div class="card-top">
                 <h3>${safeName}</h3>
-                <span class="price">${safePrice}</span>
+                <span class="price">${escapeHtml(displayedPrice || safePrice)}</span>
               </div>
-              <button class="add-btn" type="button" ${unavailable ? "disabled" : ""} onclick="addToCart('${escapeJsArg(itemId)}')">
+              ${safeDetails ? `<p class="item-details">${safeDetails}</p>` : ""}
+              ${variants.length ? `
+                <select class="variant-picker" aria-label="اختر الكمية أو الحجم لـ ${safeName}" onchange="updateVariantPrice('${escapeJsArg(itemId)}', this)">
+                  ${variants.map((variant, variantIndex) => `<option value="${variantIndex}" data-price="${escapeHtml(variant.price)}">${escapeHtml(variant.label)} — ${escapeHtml(variant.price)}</option>`).join("")}
+                </select>
+              ` : ""}
+              <button class="add-btn" type="button" ${unavailable ? "disabled" : ""} onclick="addSelectedVariant('${escapeJsArg(itemId)}')">
                 ${unavailable ? "غير متاح حاليًا" : "إضافة للسلة 🛒"}
               </button>
             </div>`;
           if (!unavailable) {
             const image = card.querySelector(".card-image img");
-            image.addEventListener("click", () => addToCart(itemId));
+            image.addEventListener("click", () => addSelectedVariant(itemId));
             image.addEventListener("keydown", event => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                addToCart(itemId);
+                addSelectedVariant(itemId);
               }
             });
           }
@@ -1062,6 +1149,40 @@
       else cart.push({ ...item, quantity: 1 });
       saveCart();
       showToast(`تمت إضافة ${item.name} للسلة`);
+    }
+
+    function updateVariantPrice(itemId, select) {
+      const item = menuRegistry[itemId];
+      const card = select.closest(".menu-card");
+      if (!item) return;
+      const variantIndex = Number(select.value);
+      const variant = item.variants?.[variantIndex];
+      if (!variant) return;
+      item.selectedVariantIndex = variantIndex;
+      const priceEl = card.querySelector(".price");
+      if (priceEl) priceEl.textContent = variant.price;
+    }
+
+    function addSelectedVariant(itemId) {
+      const item = menuRegistry[itemId];
+      if (!item) return;
+      const variantIndex = Number(item.selectedVariantIndex || 0);
+      const variant = item.variants?.[variantIndex];
+      if (!variant) {
+        addToCart(itemId);
+        return;
+      }
+      const variantItem = {
+        ...item,
+        id: `${item.id}-variant-${variantIndex}`,
+        name: `${item.name} — ${variant.label}`,
+        price: variant.price
+      };
+      const existing = cart.find(entry => entry.id === variantItem.id);
+      if (existing) existing.quantity += 1;
+      else cart.push({ ...variantItem, quantity: 1 });
+      saveCart();
+      showToast(`تمت إضافة ${variantItem.name} للسلة`);
     }
 
     function changeQuantity(id, amount) {
@@ -1160,7 +1281,7 @@
         `العنوان: ${address}`
       ];
       if (notes) parts.push(`ملاحظات: ${notes}`);
-      const waUrl = `https://wa.me/201120525926?text=${encodeURIComponent(parts.join("\n"))}`;
+      const waUrl = `https://wa.me/${WHATSAPP_BUSINESS_NUMBER}?text=${encodeURIComponent(parts.join("\n"))}`;
       const checkout = document.getElementById("checkout-btn");
       const originalLabel = checkout.textContent;
       checkout.disabled = true;
