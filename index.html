@@ -310,6 +310,18 @@
       font-size: 13px;
       line-height: 1.7;
     }
+    .item-kitchen {
+      width: fit-content;
+      max-width: 100%;
+      margin: 10px 0 0;
+      border: 1px solid #edd9b4;
+      border-radius: 999px;
+      background: #fff8e8;
+      color: #75603a;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
     .variant-picker {
       width: 100%;
       margin-top: 12px;
@@ -872,9 +884,9 @@
     }
 
     function normalizeSheetRow(values) {
-      let category, name, price, image, status, details, variants;
+      let category, name, price, image, status, details, variants, kitchen;
       if (Array.isArray(values)) {
-        [category, name, price, image, status, details, variants] = values;
+        [category, name, price, image, status, details, variants, kitchen] = values;
       } else if (values && typeof values === "object") {
         const keys = Object.keys(values);
         const findKey = (...terms) => keys.find(key =>
@@ -887,6 +899,7 @@
         const statusKey = findKey("الحالة", "حالة", "status", "متاح");
         const detailsKey = findKey("التفاصيل", "الوصف", "مكونات", "details", "description");
         const variantsKey = findKey("الكميات", "الاحجام", "الأحجام", "الاختيارات", "الوزن", "variants", "sizes", "options");
+        const kitchenKey = findKey("المطبخ", "المطعم", "المنزل", "البيتي", "kitchen", "brand", "provider");
         category = values[categoryKey] ?? values[keys[0]];
         name = values[nameKey] ?? values[keys[1]];
         price = values[priceKey] ?? values[keys[2]];
@@ -894,6 +907,7 @@
         status = values[statusKey] ?? values[keys[4]];
         details = values[detailsKey];
         variants = values[variantsKey];
+        kitchen = values[kitchenKey];
       }
       return {
         category: String(category || "").trim(),
@@ -902,6 +916,7 @@
         image: normalizeImageUrl(String(image || "").trim()),
         status: String(status || "متاح").trim(),
         details: String(details || "").trim(),
+        kitchen: String(kitchen || "").trim(),
         variants: parseVariantOptions(variants)
       };
     }
@@ -1059,6 +1074,7 @@
           !menuSearchTerm || [
             item.name,
             item.details,
+            item.kitchen,
             ...(item.variants || []).map(variant => variant.label)
           ].some(text => normalizeSearchText(text).includes(menuSearchTerm))
         );
@@ -1078,6 +1094,7 @@
           const safePrice = escapeHtml(item.price);
           const safeImg = escapeHtml(item.image);
           const safeDetails = escapeHtml(item.details);
+          const safeKitchen = escapeHtml(item.kitchen);
           const variants = Array.isArray(item.variants) ? item.variants : [];
           const initialVariant = variants[0] || null;
           const displayedPrice = initialVariant ? initialVariant.price : item.price;
@@ -1088,6 +1105,7 @@
             image: item.image,
             status: status,
             details: item.details || "",
+            kitchen: item.kitchen || "",
             variants: variants,
             selectedVariantIndex: 0
           };
@@ -1103,6 +1121,7 @@
                 <h3>${safeName}</h3>
                 <span class="price">${escapeHtml(displayedPrice || safePrice)}</span>
               </div>
+              ${safeKitchen ? `<p class="item-kitchen">من مطبخ: ${safeKitchen}</p>` : ""}
               ${safeDetails ? `<p class="item-details">${safeDetails}</p>` : ""}
               ${variants.length ? `
                 <select class="variant-picker" aria-label="اختر الكمية أو الحجم لـ ${safeName}" onchange="updateVariantPrice('${escapeJsArg(itemId)}', this)">
@@ -1144,11 +1163,13 @@
     function addToCart(itemId) {
       const item = menuRegistry[itemId];
       if (!item) return;
-      const existing = cart.find(entry => entry.id === item.id);
+      const cartName = item.kitchen ? `${item.name} — ${item.kitchen}` : item.name;
+      const cartItem = { ...item, name: cartName };
+      const existing = cart.find(entry => entry.id === cartItem.id);
       if (existing) existing.quantity += 1;
-      else cart.push({ ...item, quantity: 1 });
+      else cart.push({ ...cartItem, quantity: 1 });
       saveCart();
-      showToast(`تمت إضافة ${item.name} للسلة`);
+      showToast(`تمت إضافة ${cartName} للسلة`);
     }
 
     function updateVariantPrice(itemId, select) {
@@ -1175,7 +1196,7 @@
       const variantItem = {
         ...item,
         id: `${item.id}-variant-${variantIndex}`,
-        name: `${item.name} — ${variant.label}`,
+        name: `${item.name}${item.kitchen ? ` — ${item.kitchen}` : ""} — ${variant.label}`,
         price: variant.price
       };
       const existing = cart.find(entry => entry.id === variantItem.id);
