@@ -749,6 +749,7 @@
     const FETCH_TIMEOUT_MS = 8000;
     const fallbackImage = "/icon-512.png";
     const MENU_CACHE_KEY = "chef-nour-menu-cache-v1";
+    const CART_SESSION_KEY = "chef-nour-cart-session";
     const WHATSAPP_BUSINESS_NUMBER = "201062076429";
     const whatsappLink = document.getElementById("whatsapp-link");
     if (whatsappLink) {
@@ -794,9 +795,11 @@
 
     function readCart() {
       try {
-        const parsed = JSON.parse(localStorage.getItem("chef-nour-cart") || "[]");
+        const parsed = JSON.parse(sessionStorage.getItem(CART_SESSION_KEY) || "[]");
+        localStorage.removeItem("chef-nour-cart");
         return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
+        try { localStorage.removeItem("chef-nour-cart"); } catch (_) {}
         return [];
       }
     }
@@ -1222,7 +1225,7 @@
 
     function saveCart() {
       try {
-        localStorage.setItem("chef-nour-cart", JSON.stringify(cart));
+        sessionStorage.setItem(CART_SESSION_KEY, JSON.stringify(cart));
       } catch (e) {}
       renderCart();
     }
@@ -1335,6 +1338,12 @@
         showToast("تعذر حفظ الطلب في قاعدة البيانات، سيتم فتح واتساب", 5000);
       } finally {
         if (!whatsappWindow) window.location.href = waUrl;
+        cart = [];
+        saveCart();
+        document.getElementById("cust-name").value = "";
+        document.getElementById("cust-phone").value = "";
+        document.getElementById("cust-address").value = "";
+        document.getElementById("cust-notes").value = "";
         checkout.disabled = false;
         checkout.textContent = originalLabel;
       }
