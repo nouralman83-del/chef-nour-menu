@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f59a12">
-  <meta name="application-name" content="شيف نور">
+  <meta name="application-name" content="أكل بيتي">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="شيف نور">
+  <meta name="apple-mobile-web-app-title" content="أكل بيتي">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="description" content="أكل بيتي على أصوله من مطبخ شيف نور. أصناف يومية طازجة وخدمة توصيل في الجيزة والقاهرة.">
-  <meta property="og:title" content="أكل بيتي على أصوله | شيف نور">
+  <meta name="description" content="أكلات بيتية طازجة وخدمة توصيل في الجيزة والقاهرة.">
+  <meta property="og:title" content="أكل بيتي">
   <meta property="og:description" content="قائمة يومية من الأصناف الطازجة، مع خدمة توصيل وطلب مباشر عبر واتساب.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/icon-512.png">
@@ -18,7 +18,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
-  <title>أكل بيتي على أصوله | شيف نور</title>
+  <title>أكل بيتي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -176,6 +176,53 @@
       scrollbar-width: none;
     }
     .category-tabs::-webkit-scrollbar { display: none; }
+    .menu-search {
+      position: relative;
+      margin: 0 0 14px;
+    }
+    .menu-search input {
+      width: 100%;
+      height: 54px;
+      border: 2px solid #f4c66f;
+      border-radius: 16px;
+      outline: none;
+      padding: 0 48px 0 16px;
+      background: #fff4d8;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(184, 107, 0, 0.08);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .menu-search input::placeholder { color: #8d7044; opacity: 1; }
+    .menu-search input:focus {
+      border-color: var(--orange);
+      background: #fff9eb;
+      box-shadow: 0 0 0 4px rgba(245, 154, 18, 0.16);
+    }
+    .menu-search::before {
+      content: "";
+      position: absolute;
+      top: 17px;
+      right: 18px;
+      width: 15px;
+      height: 15px;
+      border: 2px solid #8d7044;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .menu-search::after {
+      content: "";
+      position: absolute;
+      top: 32px;
+      right: 33px;
+      width: 8px;
+      height: 2px;
+      background: #8d7044;
+      transform: rotate(45deg);
+      transform-origin: right center;
+      pointer-events: none;
+    }
     .category-tab {
       flex: 0 0 auto;
       border: 1px solid var(--line);
@@ -550,10 +597,9 @@
   <nav class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark"><img src="/icon-192.png" alt="شعار مطبخ شيف نور"></div>
+        <div class="brand-mark"><img src="/icon-192.png" alt="شعار أكل بيتي"></div>
         <div class="brand-text">
-          <strong>أكل بيتي على أصوله</strong>
-          <span>مطبخ شيف نور</span>
+          <strong>أكل بيتي</strong>
         </div>
       </div>
       <div class="top-actions">
@@ -581,6 +627,9 @@
       <div class="status-live" id="menu-status">جاري الاتصال بقاعدة البيانات...</div>
     </div>
 
+    <div class="menu-search">
+      <input id="menu-search" type="search" placeholder="ابحث عن أكلتك" aria-label="ابحث عن أكلتك" autocomplete="off" oninput="searchMenu(this.value)">
+    </div>
     <div class="category-tabs" id="category-tabs"></div>
     <div id="menu-container">
       <div class="loading">جاري تحميل الأصناف المباشرة من الشيت...</div>
@@ -593,7 +642,7 @@
   </main>
 
   <footer class="site-footer">
-    <strong>أكل بيتي على أصوله | مطبخ شيف نور</strong> — طلبات وتوصيل القاهرة والجيزة
+    <strong>أكل بيتي</strong> — طلبات وتوصيل القاهرة والجيزة
   </footer>
 
   <button class="cart-float" type="button" onclick="openCart()" aria-label="فتح السلة">
@@ -660,6 +709,7 @@
 
     let menuData = {};
     let activeCategory = "الكل";
+    let menuSearchTerm = "";
     let menuRegistry = {};
     let cart = readCart();
 
@@ -868,14 +918,34 @@
       renderMenu();
     }
 
+    function normalizeSearchText(value) {
+      return String(value ?? "")
+        .toLocaleLowerCase("ar")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[ًٌٍَُِّْـ]/g, "")
+        .trim();
+    }
+
+    function searchMenu(value) {
+      menuSearchTerm = normalizeSearchText(value);
+      renderMenu();
+    }
+
     function renderMenu() {
       const container = document.getElementById("menu-container");
       container.innerHTML = "";
       const categoryNames = activeCategory === "الكل" ? Object.keys(menuData) : [activeCategory];
+      let matchedItems = 0;
 
       categoryNames.forEach(category => {
-        const items = menuData[category];
+        const items = (menuData[category] || []).filter(item =>
+          !menuSearchTerm || normalizeSearchText(item.name).includes(menuSearchTerm)
+        );
         if (!items) return;
+        if (!items.length) return;
+        matchedItems += items.length;
         const section = document.createElement("section");
         section.className = "menu-section";
         section.innerHTML = `<h2 class="section-title">${escapeHtml(category)}</h2><div class="menu-grid"></div>`;
@@ -919,6 +989,10 @@
         });
         container.appendChild(section);
       });
+
+      if (menuSearchTerm && !matchedItems) {
+        container.innerHTML = `<div class="loading"><div>ملقيناش الأكلة دي. جرّب كلمة تانية.</div></div>`;
+      }
     }
 
     function parsePrice(value) {
@@ -1020,7 +1094,7 @@
       const total = cart.reduce((sum, item) => sum + parsePrice(item.price) * item.quantity, 0);
       const lines = cart.map(item => `• ${item.name} × ${item.quantity} — ${item.price}`);
       const parts = [
-        "مرحبًا، أريد تأكيد طلب جديد من مطبخ شيف نور:",
+        "مرحبًا، أريد تأكيد طلب جديد من أكل بيتي:",
         "",
         ...lines,
         "",
