@@ -1,7 +1,8 @@
-const CACHE_NAME = "chef-nour-shell-v1";
+const CACHE_NAME = "chef-nour-shell-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
+  "/logo.svg",
   "/hero.svg",
   "/manifest.webmanifest",
   "/icon-192.png",
