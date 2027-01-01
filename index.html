@@ -302,6 +302,24 @@
     .card-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .card-image img.addable { cursor: pointer; }
     .card-image img.addable:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+    .status-badge {
+      position: absolute;
+      z-index: 1;
+      top: 10px;
+      right: 10px;
+      max-width: calc(100% - 20px);
+      border-radius: 999px;
+      padding: 4px 10px;
+      overflow: hidden;
+      background: rgba(31, 163, 107, 0.94);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status-badge.order { background: rgba(246, 189, 47, 0.96); color: #3d2c00; }
+    .status-badge.off { background: rgba(80, 74, 70, 0.94); }
     .card-content { padding: 16px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
     .card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
     .card-content h3 { margin: 0; font-size: 17px; line-height: 1.5; }
@@ -706,12 +724,44 @@
     ];
     const FETCH_TIMEOUT_MS = 8000;
     const fallbackImage = "/icon-512.png";
+    const MENU_CACHE_KEY = "chef-nour-menu-cache-v1";
 
     let menuData = {};
     let activeCategory = "الكل";
     let menuSearchTerm = "";
     let menuRegistry = {};
     let cart = readCart();
+
+    function readMenuCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || "null");
+        if (
+          cached &&
+          Array.isArray(cached.items) &&
+          cached.items.length > 0 &&
+          cached.items.every(item => item && item.category && item.name)
+        ) {
+          return cached;
+        }
+      } catch (error) {
+        console.warn("تعذر قراءة قائمة الأصناف المحفوظة:", error);
+      }
+      return null;
+    }
+
+    function saveMenuCache(items) {
+      try {
+        localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ items, updatedAt: Date.now() }));
+      } catch (error) {
+        console.warn("تعذر حفظ قائمة الأصناف محليًا:", error);
+      }
+    }
+
+    function formatPriceLabel(rawPrice) {
+      const text = String(rawPrice ?? "").trim();
+      if (!text || /(جنيه|ج\.?\s*م|EGP|(?:^|\s)LE(?:$|\s))/i.test(text)) return text;
+      return `${text} ج.م`;
+    }
 
     function readCart() {
       try {
@@ -750,7 +800,10 @@
 
     async function fetchMenu() {
       const statusEl = document.getElementById("menu-status");
-      if (statusEl) {
+      const cachedMenu = readMenuCache();
+      if (cachedMenu) {
+        organizeMenu(cachedMenu.items, true);
+      } else if (statusEl) {
         statusEl.classList.remove("error");
         statusEl.textContent = "جاري تحميل قائمة الأصناف...";
       }
@@ -773,7 +826,13 @@
         }
       }
       if (data.length) {
+        saveMenuCache(data);
         organizeMenu(data);
+      } else if (cachedMenu) {
+        if (statusEl) {
+          statusEl.textContent = "قائمة محفوظة — تعذر تحديثها";
+          statusEl.classList.add("error");
+        }
       } else {
         showSheetError();
       }
@@ -818,7 +877,7 @@
       return {
         category: String(category || "").trim(),
         name: String(name || "").trim(),
-        price: String(price || "").trim(),
+        price: formatPriceLabel(price),
         image: normalizeImageUrl(String(image || "").trim()),
         status: String(status || "متاح").trim()
       };
@@ -874,7 +933,7 @@
       return rows.slice(1);
     }
 
-    function organizeMenu(items) {
+    function organizeMenu(items, fromCache = false) {
       menuData = {};
       menuRegistry = {};
       items.forEach(item => {
@@ -898,7 +957,9 @@
       const status = document.getElementById("menu-status");
       if (status) {
         status.classList.remove("error");
-        status.textContent = `${items.length} صنف متاح الآن`;
+        status.textContent = fromCache
+          ? `${items.length} صنف محفوظ — جاري التحديث...`
+          : `${items.length} صنف متاح الآن`;
       }
       renderTabs();
       renderMenu();
@@ -954,6 +1015,8 @@
         items.forEach((item, index) => {
           const status = item.status || "متاح";
           const unavailable = status === "غير متاح";
+          const isOnOrder = status.includes("طلب");
+          const badgeClass = unavailable ? "off" : (isOnOrder ? "order" : "");
           const itemId = `${category}-${index}`;
           const safeName = escapeHtml(item.name);
           const safePrice = escapeHtml(item.price);
@@ -965,6 +1028,7 @@
           card.innerHTML = `
             <div class="card-image">
               <img src="${safeImg}" alt="${safeName}" ${unavailable ? "" : `class="addable" role="button" tabindex="0" aria-label="إضافة ${safeName} إلى السلة"`} loading="lazy" onerror="this.onerror=null;this.src='${fallbackImage}'">
+              <span class="status-badge ${badgeClass}">${escapeHtml(status)}</span>
             </div>
             <div class="card-content">
               <div class="card-top">
