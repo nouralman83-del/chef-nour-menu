@@ -1,8 +1,8 @@
-const CACHE_NAME = "chef-nour-shell-v5";
+const CACHE_NAME = "chef-nour-shell-v6";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/logo.svg",
+  "/logo.png",
   "/hero.svg",
   "/manifest.webmanifest",
   "/apple-touch-icon.png",
@@ -46,7 +46,7 @@ self.addEventListener("fetch", event => {
   const assetPath = requestUrl.pathname;
   if (
     assetPath === "/manifest.webmanifest" ||
-    assetPath === "/logo.svg" ||
+    assetPath === "/logo.png" ||
     assetPath === "/apple-touch-icon.png" ||
     assetPath === "/icon-192.png" ||
     assetPath === "/icon-512.png"
