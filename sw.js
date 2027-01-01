@@ -1,10 +1,11 @@
-const CACHE_NAME = "chef-nour-shell-v2";
+const CACHE_NAME = "chef-nour-shell-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/logo.svg",
   "/hero.svg",
   "/manifest.webmanifest",
+  "/apple-touch-icon.png",
   "/icon-192.png",
   "/icon-512.png"
 ];
@@ -38,6 +39,26 @@ self.addEventListener("fetch", event => {
           return response;
         })
         .catch(() => caches.match("/index.html"))
+    );
+    return;
+  }
+
+  const assetPath = requestUrl.pathname;
+  if (
+    assetPath === "/manifest.webmanifest" ||
+    assetPath === "/logo.svg" ||
+    assetPath === "/apple-touch-icon.png" ||
+    assetPath === "/icon-192.png" ||
+    assetPath === "/icon-512.png"
+  ) {
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request))
     );
     return;
   }
