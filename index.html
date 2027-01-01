@@ -1307,7 +1307,7 @@
       const originalLabel = checkout.textContent;
       checkout.disabled = true;
       checkout.textContent = "جاري حفظ الطلب...";
-      const whatsappWindow = window.open("about:blank", "_blank");
+      const whatsappWindow = window.open(waUrl, "_blank");
       if (whatsappWindow) whatsappWindow.opener = null;
 
       try {
@@ -1334,8 +1334,7 @@
         console.error("تعذر حفظ الطلب في قاعدة البيانات:", error);
         showToast("تعذر حفظ الطلب في قاعدة البيانات، سيتم فتح واتساب", 5000);
       } finally {
-        if (whatsappWindow) whatsappWindow.location.replace(waUrl);
-        else window.location.href = waUrl;
+        if (!whatsappWindow) window.location.href = waUrl;
         checkout.disabled = false;
         checkout.textContent = originalLabel;
       }
