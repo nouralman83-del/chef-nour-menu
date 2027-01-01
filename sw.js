@@ -1,4 +1,4 @@
-const CACHE_NAME = "chef-nour-shell-v8";
+const CACHE_NAME = "chef-nour-shell-v9";
 const APP_SHELL = [
   "/",
   "/index.html",
