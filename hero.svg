@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1">
+      <stop offset="0" stop-color="#2d241e"/>
+      <stop offset=".62" stop-color="#5e3d2d"/>
+      <stop offset="1" stop-color="#b96b45"/>
+    </linearGradient>
+    <radialGradient id="bowl" cx=".45" cy=".35">
+      <stop offset="0" stop-color="#d8a75b"/>
+      <stop offset=".72" stop-color="#a65a36"/>
+      <stop offset="1" stop-color="#713724"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="600" fill="url(#bg)"/>
+  <circle cx="1260" cy="290" r="230" fill="#fff" opacity=".07"/>
+  <ellipse cx="1260" cy="468" rx="270" ry="42" fill="#1d1714" opacity=".32" filter="url(#shadow)"/>
+  <ellipse cx="1260" cy="278" rx="210" ry="210" fill="url(#bowl)"/>
+  <ellipse cx="1260" cy="278" rx="176" ry="176" fill="#f3dfbd"/>
+  <g fill="#ef6a32">
+    <circle cx="1170" cy="210" r="42"/><circle cx="1280" cy="178" r="38"/><circle cx="1360" cy="245" r="46"/>
+  </g>
+  <g fill="#f7b733">
+    <circle cx="1225" cy="305" r="36"/><circle cx="1328" cy="330" r="44"/><circle cx="1200" cy="380" r="30"/>
+  </g>
+  <g fill="#6e8e42">
+    <ellipse cx="1160" cy="285" rx="38" ry="18" transform="rotate(-28 1160 285)"/>
+    <ellipse cx="1350" cy="300" rx="42" ry="19" transform="rotate(24 1350 300)"/>
+    <ellipse cx="1270" cy="410" rx="40" ry="18" transform="rotate(-12 1270 410)"/>
+  </g>
+  <g fill="#fff" opacity=".72">
+    <circle cx="1125" cy="350" r="8"/><circle cx="1400" cy="180" r="7"/><circle cx="1300" cy="240" r="9"/>
+  </g>
+</svg>
