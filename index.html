@@ -83,12 +83,17 @@
       border: 0;
       border-radius: 999px;
       padding: 10px 15px;
-      background: var(--ink);
+      background: var(--orange);
       color: #fff;
       font-size: 13px;
       font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(245, 154, 18, 0.22);
+      transition: background 0.18s ease, transform 0.18s ease;
     }
     .install-app.visible { display: inline-flex; }
+    .install-app:hover { background: var(--orange-dark); transform: translateY(-1px); }
+    .install-app:focus-visible { outline: 3px solid rgba(245, 154, 18, 0.35); outline-offset: 3px; }
     .location-pill {
       border: 1px solid var(--line);
       border-radius: 999px;
@@ -292,34 +297,9 @@
     }
     .menu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
     .card-image { height: 220px; position: relative; background: #ede7df; overflow: hidden; }
-    .card-image::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(180deg, transparent 65%, rgba(24,20,17,0.12));
-    }
     .card-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .card-image img.addable { cursor: pointer; }
     .card-image img.addable:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
-    .status-badge {
-      position: absolute;
-      z-index: 1;
-      top: 10px;
-      right: 10px;
-      max-width: calc(100% - 20px);
-      border-radius: 999px;
-      padding: 4px 10px;
-      overflow: hidden;
-      background: rgba(31, 163, 107, 0.94);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 800;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .status-badge.order { background: rgba(246, 189, 47, 0.96); color: #3d2c00; }
-    .status-badge.off { background: rgba(80, 74, 70, 0.94); }
     .card-content { padding: 16px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
     .card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
     .card-content h3 { margin: 0; font-size: 17px; line-height: 1.5; }
@@ -1015,8 +995,6 @@
         items.forEach((item, index) => {
           const status = item.status || "متاح";
           const unavailable = status === "غير متاح";
-          const isOnOrder = status.includes("طلب");
-          const badgeClass = unavailable ? "off" : (isOnOrder ? "order" : "");
           const itemId = `${category}-${index}`;
           const safeName = escapeHtml(item.name);
           const safePrice = escapeHtml(item.price);
@@ -1028,7 +1006,6 @@
           card.innerHTML = `
             <div class="card-image">
               <img src="${safeImg}" alt="${safeName}" ${unavailable ? "" : `class="addable" role="button" tabindex="0" aria-label="إضافة ${safeName} إلى السلة"`} loading="lazy" onerror="this.onerror=null;this.src='${fallbackImage}'">
-              <span class="status-badge ${badgeClass}">${escapeHtml(status)}</span>
             </div>
             <div class="card-content">
               <div class="card-top">
