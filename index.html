@@ -697,7 +697,7 @@
         </div>
         <div class="footer-actions">
           <button class="clear-btn" type="button" onclick="clearCart()">تفريغ</button>
-          <button class="checkout-btn" id="checkout-btn" type="button" onclick="sendOrder()">إرسال الطلب عبر واتساب</button>
+          <button class="checkout-btn" id="checkout-btn" type="button" onclick="sendOrder()">إرسال الطلب وحفظه</button>
         </div>
       </footer>
     </div>
@@ -1132,7 +1132,7 @@
       document.body.style.overflow = "";
     }
 
-    function sendOrder() {
+    async function sendOrder() {
       if (!cart.length) return;
       const name = document.getElementById("cust-name").value.trim();
       const phone = document.getElementById("cust-phone").value.trim();
@@ -1161,16 +1161,50 @@
       ];
       if (notes) parts.push(`ملاحظات: ${notes}`);
       const waUrl = `https://wa.me/201120525926?text=${encodeURIComponent(parts.join("\n"))}`;
-      const win = window.open(waUrl, "_blank", "noopener");
-      if (!win) window.location.href = waUrl;
+      const checkout = document.getElementById("checkout-btn");
+      const originalLabel = checkout.textContent;
+      checkout.disabled = true;
+      checkout.textContent = "جاري حفظ الطلب...";
+      const whatsappWindow = window.open("about:blank", "_blank");
+      if (whatsappWindow) whatsappWindow.opener = null;
+
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            phone,
+            address,
+            notes,
+            items: cart.map(item => ({
+              name: item.name,
+              quantity: item.quantity,
+              price: parsePrice(item.price),
+              image: item.image
+            }))
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "تعذر حفظ الطلب");
+        showToast("تم حفظ الطلب، جاري فتح واتساب", 4000);
+      } catch (error) {
+        console.error("تعذر حفظ الطلب في قاعدة البيانات:", error);
+        showToast("تعذر حفظ الطلب في قاعدة البيانات، سيتم فتح واتساب", 5000);
+      } finally {
+        if (whatsappWindow) whatsappWindow.location.replace(waUrl);
+        else window.location.href = waUrl;
+        checkout.disabled = false;
+        checkout.textContent = originalLabel;
+      }
     }
 
-    function showToast(message) {
+    function showToast(message, duration = 2200) {
       const toast = document.getElementById("toast");
       toast.textContent = message;
       toast.classList.add("show");
       clearTimeout(showToast.timer);
-      showToast.timer = setTimeout(() => toast.classList.remove("show"), 2200);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), duration);
     }
 
     document.addEventListener("keydown", event => {
